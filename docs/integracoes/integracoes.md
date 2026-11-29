@@ -49,7 +49,7 @@ SLACK_WEBHOOK_URL=https://hooks.slack.com/services/XXX/YYY/ZZZ
 Serviço: payment-api
 Região: latam
 Dashboard: https://app.datadoghq.com/dashboard/xxx
-Runbook: https://github.com/rgalvao93/keo-capital-sre/runbooks/card-authorization-failure.md
+Runbook: https://github.com/rgalvao93/keo-capital-sre/observability/runbooks/card-authorization-failure.md
 ```
 
 ---

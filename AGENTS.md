@@ -4,11 +4,12 @@ Keo Capital SRE — projeto de observabilidade e gestão de incidentes com Datad
 
 ## Estrutura do repositório
 
-- `monitors/` — definições de monitors Datadog por camada (business, application, infrastructure, security, external-dependencies, incident-management). Cada monitor é um arquivo Markdown com query, thresholds, tags e bloco Terraform HCL.
-- `runbooks/` — runbooks operacionais por cenário de incidente.
+- `apps/` — microserviços (Spring Boot).
+- `infra/` — infraestrutura (MongoDB init, chaos engineering).
+- `observability/` — monitors Datadog e runbooks operacionais.
 - `docs/` — documentação: levantamento da empresa, SLOs, dashboards, arquitetura (tags, APM/tracing), gestão de incidentes, integrações.
 - `terraform/` — IaC para Datadog (providers, módulos reutilizáveis, GitHub Actions CI/CD).
-- `dashboards/`, `alerts/`, `scripts/`, `modules/` — diretórios auxiliares (atualmente vazios ou em desenvolvimento).
+- `scripts/` — scripts de automação (atualmente vazio).
 
 ## Convenções importantes
 
@@ -22,7 +23,7 @@ Keo Capital SRE — projeto de observabilidade e gestão de incidentes com Datad
 
 - Issues vivem no GitHub Issues deste repositório; operações via `gh` CLI.
 - Issues fechadas: #1 a #10 (todas as camadas de observabilidade implementadas).
-- Novos runbooks/monitors devem seguir o padrão dos arquivos existentes em `monitors/` e `runbooks/`.
+- Novos monitors e runbooks devem seguir o padrão dos arquivos existentes em `observability/monitors/` e `observability/runbooks/`.
 
 ## Dependências e compatibilidade
 
@@ -44,7 +45,7 @@ Regras para não regredir:
 - O `.github/dependabot.yml` ignora bumps *major* de Spring Boot e springdoc; bumps do stack Spring são agrupados em um único PR.
 - Cada serviço tem um `*ApplicationTests` com `@SpringBootTest` (`contextLoads`) que valida a subida do contexto; o CI também roda um **smoke test** (`docker compose up --wait` + health checks em `/actuator/health`).
 - O `blockchain-mock` não usa Redis; seu health check de Redis está desabilitado (`management.health.redis.enabled=false`) porque o módulo `common` traz o starter transitivamente.
-- Os scripts de `mongo/init/` só rodam quando o volume `mongodb_data` está **vazio**. Se um script falhar, o entrypoint do Mongo aborta e o container sai — os serviços passam a falhar com `UnknownHostException: mongodb`. Para reproduzir o CI, teste com `docker compose down -v` antes do `up`.
+- Os scripts de `infra/mongo/init/` só rodam quando o volume `mongodb_data` está **vazio**. Se um script falhar, o entrypoint do Mongo aborta e o container sai — os serviços passam a falhar com `UnknownHostException: mongodb`. Para reproduzir o CI, teste com `docker compose down -v` antes do `up`.
 
 ## Referências rápidas
 

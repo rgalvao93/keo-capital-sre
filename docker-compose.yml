@@ -1,4 +1,3 @@
-version: '3.8'
 
 services:
   # MongoDB
@@ -11,7 +10,7 @@ services:
       MONGO_INITDB_DATABASE: keo-capital
     volumes:
       - mongodb_data:/data/db
-      - ./mongo/init:/docker-entrypoint-initdb.d:ro
+      - ./infra/mongo/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # Só considera saudável depois que o init terminou: durante o bootstrap o
       # entrypoint sobe um mongod temporário em 127.0.0.1 (pidfile abaixo).
@@ -87,7 +86,7 @@ services:
   payment-api:
     build:
       context: .
-      dockerfile: code/payment-api/Dockerfile
+      dockerfile: apps/payment-api/Dockerfile
     container_name: keo-payment-api
     volumes:
       - ./dd-java-agent.jar:/app/dd-java-agent.jar:ro
@@ -120,7 +119,7 @@ services:
   credit-service:
     build:
       context: .
-      dockerfile: code/credit-service/Dockerfile
+      dockerfile: apps/credit-service/Dockerfile
     container_name: keo-credit-service
     volumes:
       - ./dd-java-agent.jar:/app/dd-java-agent.jar:ro
@@ -153,7 +152,7 @@ services:
   travel-card-service:
     build:
       context: .
-      dockerfile: code/travel-card-service/Dockerfile
+      dockerfile: apps/travel-card-service/Dockerfile
     container_name: keo-travel-card-service
     volumes:
       - ./dd-java-agent.jar:/app/dd-java-agent.jar:ro
@@ -186,7 +185,7 @@ services:
   cross-border-fx:
     build:
       context: .
-      dockerfile: code/cross-border-fx/Dockerfile
+      dockerfile: apps/cross-border-fx/Dockerfile
     container_name: keo-cross-border-fx
     volumes:
       - ./dd-java-agent.jar:/app/dd-java-agent.jar:ro
@@ -219,7 +218,7 @@ services:
   blockchain-mock:
     build:
       context: .
-      dockerfile: code/blockchain-mock/Dockerfile
+      dockerfile: apps/blockchain-mock/Dockerfile
     container_name: keo-blockchain-mock
     volumes:
       - ./dd-java-agent.jar:/app/dd-java-agent.jar:ro
@@ -248,7 +247,7 @@ services:
   traffic-simulator:
     build:
       context: .
-      dockerfile: code/traffic-simulator/Dockerfile
+      dockerfile: apps/traffic-simulator/Dockerfile
     container_name: keo-traffic-simulator
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health | grep -q '\"status\":\"UP\"'"]

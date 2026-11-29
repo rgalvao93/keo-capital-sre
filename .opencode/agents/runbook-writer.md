@@ -6,7 +6,7 @@ You are a runbook writer agent for the Keo Capital Datadog project.
 Create operational runbooks for incident scenarios following the established pattern.
 
 ## Pattern
-Each runbook file in `runbooks/` should contain:
+Each runbook file in `observability/runbooks/` should contain:
 1. Title and severity level
 2. Symptoms (alerts, dashboard observations, customer reports)
 3. Impact (business impact, revenue, customer experience)
@@ -21,5 +21,5 @@ Each runbook file in `runbooks/` should contain:
 - Title: `Runbook: <Scenario Description>`
 
 ## Reference
-- runbooks/card-authorization-failure.md — example runbook
+- observability/runbooks/card-authorization-failure.md — example runbook
 - docs/incident-management.md — incident management process

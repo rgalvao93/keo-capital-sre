@@ -31,13 +31,13 @@ perf: ## Run k6 performance tests (requires k6 and stack up)
 	k6 run tests/performance/authorization.js
 
 chaos-apply: ## Apply chaos experiment (Kubernetes / Chaos Mesh)
-	kubectl apply -f chaos/experiments/$(EXPERIMENT).yaml
+	kubectl apply -f infra/chaos/experiments/$(EXPERIMENT).yaml
 
 chaos-reset: ## Delete chaos experiment (rollback)
-	kubectl delete -f chaos/experiments/$(EXPERIMENT).yaml
+	kubectl delete -f infra/chaos/experiments/$(EXPERIMENT).yaml
 
 chaos-local: ## Run local Docker chaos experiment (ex.: make chaos-local CONTAINER=keo-payment-api)
-	./chaos/scripts/local-pod-kill.sh $(CONTAINER)
+	./infra/chaos/scripts/local-pod-kill.sh $(CONTAINER)
 
 tf-init: ## Initialize Terraform
 	cd terraform && terraform init -backend=false -input=false

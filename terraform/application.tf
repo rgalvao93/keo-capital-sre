@@ -1,5 +1,5 @@
 # Application Monitors — Keo Capital
-# Generated from monitors/application/*.md
+# Generated from observability/monitors/application/*.md
 
 module "payment_api_latency_p99" {
   source = "./modules/monitor"

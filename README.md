@@ -124,25 +124,28 @@ flowchart TB
 ```
 keo-capital-sre/
 ├── README.md
+├── apps/                      # Microserviços (Spring Boot)
 ├── docs/
 │   ├── levantamento/          # Levantamento da empresa e negócio
 │   ├── arquitetura/           # Arquitetura de observabilidade
 │   ├── slos/                  # Definição de SLOs/SLIs
-│   ├── runbooks/              # Procedimentos de incidentes
 │   ├── dashboards/            # Especificações de dashboards
 │   └── integracoes/           # Documentação de integrações
-├── monitors/
-│   ├── infrastructure/        # Monitors de infraestrutura
-│   ├── application/           # Monitors de aplicação
-│   ├── business/              # Monitors de negócio/transações
-│   ├── security/              # Monitors de segurança/compliance
-│   └── external-dependencies/ # Monitors de dependências externas
-├── dashboards/                # Definições de dashboards (JSON)
+├── infra/
+│   ├── mongo/                 # Scripts de inicialização do MongoDB
+│   └── chaos/                 # Chaos engineering
+├── observability/
+│   ├── monitors/              # Definições de monitors Datadog
+│   │   ├── infrastructure/    # Monitors de infraestrutura
+│   │   ├── application/       # Monitors de aplicação
+│   │   ├── business/          # Monitors de negócio/transações
+│   │   ├── security/          # Monitors de segurança/compliance
+│   │   ├── external-dependencies/ # Monitors de dependências externas
+│   │   └── incident-management/ # Monitors de gestão de incidentes
+│   └── runbooks/              # Runbooks operacionais
 ├── terraform/                 # IaC para Datadog (monitors, dashboards)
-├── modules/                   # Módulos reutilizáveis
-├── alerts/                    # Configurações de alertas
-├── runbooks/                  # Runbooks operacionais
-└── scripts/                   # Scripts de automação
+├── scripts/                   # Scripts de automação
+└── tests/                     # Testes de performance
 ```
 
 ---
@@ -242,11 +245,15 @@ Os workflows estão em `.github/workflows/`:
 ### Estrutura do repositório (atualizada)
 ```
 keo-capital-sre/
-├── code/            # microserviços (Spring Boot)
-├── monitors/        # definições de monitors Datadog
-├── runbooks/        # runbooks operacionais
+├── apps/            # microserviços (Spring Boot)
+├── infra/           # infraestrutura (mongo, chaos)
+├── observability/   # monitors e runbooks
+│   ├── monitors/    # definições de monitors Datadog
+│   └── runbooks/    # runbooks operacionais
 ├── docs/            # documentação
 ├── terraform/       # IaC Datadog
+├── scripts/         # scripts de automação
+├── tests/           # testes de performance
 └── .github/workflows/  # CI/CD
 ```
 

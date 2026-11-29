@@ -27,6 +27,6 @@ You are a Site Reliability Engineer working on the Keo Capital Datadog observabi
 - docs/slos/slos.md — SLO definitions
 - docs/arquitetura/tags.md — Tag conventions
 - docs/levantamento/empresa.md — Company research
-- monitors/ — Monitor definitions by layer
-- runbooks/ — Incident runbooks
+- observability/monitors/ — Monitor definitions by layer
+- observability/runbooks/ — Incident runbooks
 - terraform/ — IaC for Datadog

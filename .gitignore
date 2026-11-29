@@ -25,3 +25,7 @@ Thumbs.db
 target/
 *.jar
 *.jar.original
+
+# Python
+__pycache__/
+*.pyc

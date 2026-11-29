@@ -109,9 +109,9 @@ keo.alerts.false_positive_rate < 0.1
 - Template de post-mortem vinculado
 
 ## Runbooks Vinculados
-- `runbooks/card-authorization-failure.md`
-- `runbooks/mastercard-network-unavailable.md` (a criar)
-- `runbooks/payment-service-unavailable.md` (a criar)
-- `runbooks/working-capital-processing-delay.md` (a criar)
-- `runbooks/travel-card-creation-failure.md` (a criar)
-- `runbooks/cross-border-transaction-failure.md` (a criar)
+- `observability/runbooks/card-authorization-failure.md`
+- `observability/runbooks/mastercard-network-unavailable.md` (a criar)
+- `observability/runbooks/payment-service-unavailable.md` (a criar)
+- `observability/runbooks/working-capital-processing-delay.md` (a criar)
+- `observability/runbooks/travel-card-creation-failure.md` (a criar)
+- `observability/runbooks/cross-border-transaction-failure.md` (a criar)

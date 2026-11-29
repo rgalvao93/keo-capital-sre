@@ -17,5 +17,3 @@ k6 run tests/performance/authorization.js
 ## Thresholds
 - Latência P99 < 300ms
 - Taxa de erro < 0.5%
-EOF
-echo done

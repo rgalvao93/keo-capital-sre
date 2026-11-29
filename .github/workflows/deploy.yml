@@ -23,7 +23,7 @@ jobs:
 
       - name: Build and push images
         run: |
-          for dir in code/*/; do
+          for dir in apps/*/; do
             if [ -f "$dir/Dockerfile" ]; then
               name=$(basename "$dir")
               docker build -t "${{ secrets.REGISTRY_URL }}/keo-capital/$name:latest" "$dir"

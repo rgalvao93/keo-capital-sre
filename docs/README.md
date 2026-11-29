@@ -17,6 +17,6 @@
 - [APM e tracing](arquitetura/apm-tracing.md) — distributed tracing
 
 ## Operação
-- [Runbooks](../runbooks/) — procedimentos por cenário de incidente
-- [Monitors](../monitors/) — definições de monitors por camada
+- [Runbooks](../observability/runbooks/) — procedimentos por cenário de incidente
+- [Monitors](../observability/monitors/) — definições de monitors por camada
 - [Terraform](../terraform/) — IaC Datadog

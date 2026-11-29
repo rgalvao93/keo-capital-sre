@@ -1,5 +1,5 @@
 # Business Monitors — Keo Capital
-# Generated from monitors/business/*.md
+# Generated from observability/monitors/business/*.md
 
 module "card_auth_success_rate" {
   source = "./modules/monitor"

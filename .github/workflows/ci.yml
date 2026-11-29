@@ -75,7 +75,7 @@ jobs:
 
       - name: Build Docker images
         run: |
-          for dir in code/*/; do
+          for dir in apps/*/; do
             if [ -f "$dir/Dockerfile" ]; then
               svc=$(basename "$dir")
               echo "Building $svc"

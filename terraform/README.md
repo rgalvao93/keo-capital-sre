@@ -63,7 +63,7 @@ terraform/
 ├── variables.tf         # Input variables
 ├── outputs.tf           # Output values
 ├── providers.tf         # Provider configuration
-├── monitors/            # Monitor definitions
+├── observability/monitors/  # Monitor definitions
 │   ├── business.tf
 │   ├── application.tf
 │   ├── infrastructure.tf
@@ -156,7 +156,7 @@ variable "renotify_interval" {
 ## Example Usage
 
 ```hcl
-# monitors/business.tf
+# observability/monitors/business.tf
 module "card_auth_success_rate" {
   source = "../modules/monitor"
 
