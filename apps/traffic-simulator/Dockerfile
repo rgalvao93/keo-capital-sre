@@ -1,10 +1,10 @@
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM maven:3.9-eclipse-temurin-26 AS builder
 WORKDIR /app
 COPY pom.xml .
 COPY apps apps
 RUN mvn clean package -pl apps/traffic-simulator -am -DskipTests
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 COPY --from=builder /app/apps/traffic-simulator/target/*.jar app.jar
 EXPOSE 8085
