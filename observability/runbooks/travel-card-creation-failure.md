@@ -55,7 +55,46 @@
 - **Slack**: #incidents-travel
 - **Clientes**: Notificar se > 1 hora
 
-## Métricas a Monitorar Durante Incidente
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.travel.card_creation.latency_p95`, `success_rate`
+- `keo.external.mastercard.availability`, `latency_p99`
+
+### Queries
+```
+# Taxa de sucesso de criação de cartão
+avg(last_15m):avg:keo.travel.card_creation.success_rate{*}
+
+# Latência P95 de criação
+avg(last_15m):p95:keo.travel.card_creation.latency{*}
+
+# Disponibilidade do Mastercard
+avg(last_15m):avg:keo.external.mastercard.availability{*}
+
+# Latência P99 do Mastercard
+avg(last_15m):p99:keo.external.mastercard.latency{*}
+```
+
+### Dashboards
+- Dashboard Keo Travel (`docs/dashboards/dashboards.md` §6) — Card Creation P95, Success Rate, Error Rate
+- Dashboard de Dependências Externas (`docs/dashboards/dashboards.md` §8) — Mastercard Availability/Latency
+
+### Traces e Logs
+- Datadog APM → `service:travel-card-service`, `env:prod` → traces de criação de cartão
+- Logs Explorer → `service:travel-card-service status:error` nas últimas 15 min
+- Filtrar por `resource_name:createCard` ou `createVirtualCard`
+
+### Interpretação
+- Success rate < 99.5% + Mastercard availability ok → problema interno
+- Success rate < 99.5% + Mastercard degraded → problema no Mastercard
+- Latência P95 > 3s → degradação de criação (verificar cache/DB/Mastercard)
+
+### Correlação
+- Deploy recente no travel-card-service?
+- Verificar status page do Mastercard
+
+## Métricas a Monitorar Durante Incidente:
 
 ```
 keo.travel.card_creation.latency_p95

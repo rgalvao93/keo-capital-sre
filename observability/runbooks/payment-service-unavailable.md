@@ -99,7 +99,51 @@ Após resolução:
 3. Definir ações corretivas
 4. Atualizar este runbook se necessário
 
-## Métricas a Monitorar Durante Incidente
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.payments.authorization.success_rate`, `latency_p99`, `volume`
+- `keo.payments.processing.success_rate`, `latency_p99`
+- `keo.payments.card_creation.success_rate`
+
+### Queries
+```
+# Taxa de sucesso de autorização
+avg(last_5m):avg:keo.payments.authorization.success_rate{*}
+
+# Latência P99 de autorização
+avg(last_5m):p99:keo.payments.authorization.latency{*}
+
+# Volume de autorizações
+sum(last_5m):sum:keo.payments.authorization.volume{*}
+
+# Taxa de sucesso de processamento
+avg(last_5m):avg:keo.payments.processing.success_rate{*}
+
+# Taxa de erro 5xx
+avg(last_5m):sum:trace.http.request.errors{service:payment-api,env:prod}.as_rate()
+```
+
+### Dashboards
+- Dashboard de Transações (`docs/dashboards/dashboards.md` §1) — Volume, Success Rate, Latência P99, Error Rate
+- Dashboard de Infraestrutura (`docs/dashboards/dashboards.md` §2) — CPU, Memória, Host Availability
+
+### Traces e Logs
+- Datadog APM → `service:payment-api`, `env:prod` → traces por endpoint
+- Logs Explorer → `service:payment-api status:error` nas últimas 15 min
+- Kubernetes: verificar pods `CrashLoopBackOff`/`NotReady` (se aplicável)
+
+### Interpretação
+- Volume caindo a zero + health check falhando → indisponibilidade do serviço
+- Volume normal + success rate baixo → degradação (não indisponibilidade total)
+- Error rate 5xx alto + latência alta → saturação ou falha de dependência
+- Host availability com gaps → problema de infra/agent
+
+### Correlação
+- Deploy recente? Verificar GitHub integration
+- OOMKilled? Verificar `analise-infraestrutura-saturacao.md`
+
+## Métricas a Monitorar Durante Incidente:
 
 ```
 keo.payments.authorization.success_rate

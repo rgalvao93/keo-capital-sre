@@ -49,6 +49,46 @@
 - **Slack**: #incidents-credit
 - **Clientes**: Notificar se > 1 hora
 
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.external.bank.availability`
+- `keo.external.bank.disbursement.latency_p95`
+- `keo.working_capital.disbursement.success_rate`, `volume`
+
+### Queries
+```
+# Disponibilidade do banco (últimos 15 min)
+avg(last_15m):avg:keo.external.bank.availability{*}
+
+# Latência de disbursement P95
+avg(last_15m):p95:keo.external.bank.disbursement.latency{*}
+
+# Taxa de sucesso de disbursement
+avg(last_15m):avg:keo.working_capital.disbursement.success_rate{*}
+
+# Volume de disbursement por banco
+sum(last_1h):sum:keo.working_capital.disbursement.volume{*} by {bank}
+```
+
+### Dashboards
+- Dashboard de Dependências Externas (`docs/dashboards/dashboards.md` §8) — Bank Availability, Disbursement Latency
+- Dashboard Workeo (`docs/dashboards/dashboards.md` §5) — Disbursement Success Rate
+
+### Traces e Logs
+- Datadog APM → `service:credit-service`, `env:prod` → traces de disbursement
+- Logs Explorer → `service:credit-service status:error` nas últimas 15 min
+- Filtrar por `bank` ou `dependency`
+
+### Interpretação
+- Bank availability < 99.5% + disbursement failing → problema no banco parceiro
+- Bank availability ok + disbursement failing → problema interno (credit-service)
+- Latência de disbursement alta + availability ok → degradação parcial do banco
+
+### Correlação
+- Verificar status page do banco parceiro
+- Verificar se há manutenção programada
+
 ## Métricas a Monitorar Durante Incidente
 
 ```

@@ -94,6 +94,50 @@ Após resolução:
 3. Definir ações corretivas
 4. Atualizar este runbook se necessário
 
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.credit.approval`, `keo.credit.rejection`
+- `keo.credit.approval.success_rate`
+- `keo.working_capital.disbursement.success_rate`, `latency_p95`
+
+### Queries
+```
+# Taxa de aprovação de crédito
+avg(last_15m):avg:keo.credit.approval.success_rate{*}
+
+# Taxa de rejeição
+avg(last_15m):avg:keo.credit.rejection.rate{*}
+
+# Volume de aplicações
+sum(last_1h):sum:keo.credit.approval{*}
+
+# Taxa de sucesso de disbursement
+avg(last_15m):avg:keo.working_capital.disbursement.success_rate{*}
+
+# Latência de análise de crédito P95
+avg(last_15m):p95:keo.credit.evaluation.latency{*}
+```
+
+### Dashboards
+- Dashboard Workeo (`docs/dashboards/dashboards.md` §5) — Credit Approval Rate, Processing Time
+- Dashboard de Dependências Externas (`docs/dashboards/dashboards.md` §8) — KYC Provider Availability
+
+### Traces e Logs
+- Datadog APM → `service:credit-service`, `env:prod` → traces de avaliação de crédito
+- Logs Explorer → `service:credit-service status:error` nas últimas 15 min
+- Filtrar por `resource_name:evaluateCredit` ou `approveCredit`
+
+### Interpretação
+- Approval rate < 85% + rejection rate > 20% → degradação de aprovação
+- Approval rate baixo + KYC provider indisponível → problema de KYC
+- Approval rate baixo + modelo de scoring ok → problema de dados de entrada
+- Latência de avaliação alta → gargalo no scoring/banco
+
+### Correlação
+- Deploy recente no credit-service?
+- Mudança no modelo de scoring ou thresholds?
+
 ## Métricas a Monitorar Durante Incidente
 
 ```

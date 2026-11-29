@@ -62,7 +62,48 @@
 - **Compliance**: Notificar em até 1 hora
 - **Autoridades**: Notificar se necessário (LGPD/GDPR)
 
-## Métricas a Monitorar Durante Incidente
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.waf.blocked_requests`
+- `keo.fraud.suspicious_transaction_rate`
+- `keo.payments.authorization.volume`
+
+### Queries
+```
+# Bloqueios de WAF por segundo
+avg(last_5m):sum:keo.waf.blocked_requests{*}.as_rate()
+
+# Taxa de transações suspeitas
+avg(last_5m):avg:keo.fraud.suspicious_transaction_rate{*}
+
+# Volume de autorizações (contexto)
+sum(last_15m):sum:keo.payments.authorization.volume{*}
+
+# Acesso anômalo a PAN
+avg(last_5m):sum:keo.pan.access.anomaly{*}.as_rate()
+```
+
+### Dashboards
+- Dashboard de Transações (`docs/dashboards/dashboards.md` §1) — Volume
+- Dashboard de Dependências Externas (`docs/dashboards/dashboards.md` §8)
+
+### Traces e Logs
+- Logs Explorer → `service:payment-api` (ou serviço afetado) → filtrar por `@eventType:PAN_ACCESS`, `status:error`
+- Logs de WAF → `service:waf status:blocked`
+- Logs de auditoria → `audit_events` com `panTouched:true`
+
+### Interpretação
+- WAF blocked > 10/s + fraude alta → ataque coordenado
+- PAN access anômalo por ator único → possível comprometimento de credencial
+- Volume de autorização anormal + fraude alta → ataque de fraude
+
+### Correlação
+- Verificar IPs/países de origem (WAF logs)
+- Verificar deploys recentes (GitHub integration)
+- Verificar audit trail (audit_events collection)
+
+## Métricas a Monitorar Durante Incidente:
 
 ```
 keo.waf.blocked_requests

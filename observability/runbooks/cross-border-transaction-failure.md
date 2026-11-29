@@ -55,6 +55,50 @@
 - **Slack**: #incidents-payments
 - **Clientes**: Notificar se > 1 hora
 
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.crossborder.fx.error_rate`, `transaction.success_rate`, `transaction.latency_p99`
+- `keo.external.fx.availability`
+- `keo.crossborder.transaction.volume{region}`
+
+### Queries
+```
+# Taxa de erro de câmbio
+avg(last_15m):avg:keo.crossborder.fx.error_rate{*}
+
+# Taxa de sucesso de transações cross-border
+avg(last_15m):avg:keo.crossborder.transaction.success_rate{*}
+
+# Latência P99 de transação
+avg(last_15m):p99:keo.crossborder.transaction.latency{*}
+
+# Disponibilidade do provedor FX
+avg(last_15m):avg:keo.external.fx.availability{*}
+
+# Volume por região
+sum(last_1h):sum:keo.crossborder.transaction.volume{*} by {region}
+```
+
+### Dashboards
+- Dashboard Cross-border (`docs/dashboards/dashboards.md` §7) — Success Rate, Latency, FX Error Rate, Mastercard Latency
+- Dashboard de Dependências Externas (`docs/dashboards/dashboards.md` §8) — FX Provider Availability
+
+### Traces e Logs
+- Datadog APM → `service:cross-border-fx`, `env:prod` → traces de transação/câmbio
+- Logs Explorer → `service:cross-border-fx status:error` nas últimas 15 min
+- Filtrar por `resource_name:exchangeRate` ou `convertCurrency`
+
+### Interpretação
+- FX error rate > 0.5% + FX provider availability < 99.5% → problema no provedor de FX
+- FX error rate > 0.5% + provider ok → problema interno (cache de taxas/código)
+- Latência P99 > 5s → degradação de câmbio ou rede
+- Volume por região com queda → problema regional
+
+### Correlação
+- Verificar status page do provedor de FX
+- Verificar cache de taxas (`fx_rates` collection)
+
 ## Métricas a Monitorar Durante Incidente
 
 ```

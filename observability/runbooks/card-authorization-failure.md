@@ -87,6 +87,53 @@ Após resolução:
 3. Definir ações corretivas
 4. Atualizar este runbook se necessário
 
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.payments.authorization.success_rate`, `latency_p99`, `volume`
+- `keo.external.mastercard.latency_p99`, `timeout_rate`, `availability`
+
+### Queries
+```
+# Taxa de sucesso de autorização (últimos 5 min)
+avg(last_5m):avg:keo.payments.authorization.success_rate{*}
+
+# Latência P99 de autorização
+avg(last_5m):p99:keo.payments.authorization.latency{*}
+
+# Volume de autorizações
+sum(last_5m):sum:keo.payments.authorization.volume{*}
+
+# Taxa de timeout do Mastercard
+avg(last_5m):avg:keo.external.mastercard.timeout_rate{*}
+
+# Disponibilidade do Mastercard
+avg(last_5m):avg:keo.external.mastercard.availability{*}
+
+# Latência P99 do Mastercard
+avg(last_5m):p99:keo.external.mastercard.latency{*}
+```
+
+### Dashboards
+- Dashboard de Transações (`docs/dashboards/dashboards.md` §1) — Volume, Success Rate, Latência P99
+- Dashboard de Dependências Externas (`docs/dashboards/dashboards.md` §8) — Mastercard Availability/Latency/Timeout
+- Dashboard de SLOs (`docs/dashboards/dashboards.md` §3) — SLO Card Authorization
+
+### Traces e Logs
+- Datadog APM → `service:payment-api`, `env:prod` → traces de autorização
+- Logs Explorer → `service:payment-api status:error` nas últimas 15 min
+- Filtrar por `resource_name:authorize` ou endpoint de autorização
+
+### Interpretação
+- Success rate < 99.5% + Mastercard timeout rate alto → problema no Mastercard
+- Success rate < 99.5% + Mastercard ok + erros internos → problema interno
+- Latência P99 > 300ms + volume normal → degradação (ver `authorization-latency-degradation.md`)
+- Volume caindo a zero + health check falhando → indisponibilidade (ver `payment-service-unavailable.md`)
+
+### Correlação
+- Deploy recente? Verificar GitHub integration
+- Chaos experiment ativo? Verificar `infra/chaos/`
+
 ## Métricas a Monitorar Durante Incidente
 
 ```

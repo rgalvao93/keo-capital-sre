@@ -109,6 +109,54 @@ Após resolução:
 3. Definir ações corretivas
 4. Atualizar este runbook se necessário
 
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.payments.authorization.latency_p50`, `latency_p95`, `latency_p99`
+- `keo.payments.authorization.success_rate`, `volume`
+- `keo.external.mastercard.latency_p99`, `timeout_rate`
+
+### Queries
+```
+# Latência P99 de autorização (últimos 15 min)
+avg(last_15m):p99:keo.payments.authorization.latency{*}
+
+# Latência P99 por componente (APM)
+avg(last_15m):p99:trace.http.request.duration{service:payment-api,env:prod} by {resource_name}
+
+# Latência de chamadas ao MongoDB
+avg(last_15m):p99:trace.mongodb.query.duration{service:payment-api,env:prod}
+
+# Latência de cache Redis
+avg(last_15m):p99:trace.redis.command.duration{service:payment-api,env:prod}
+
+# Hit ratio do Redis
+avg(last_15m):(sum:trace.redis.command.hits{service:payment-api,env:prod} / (sum:trace.redis.command.hits{service:payment-api,env:prod} + sum:trace.redis.command.misses{service:payment-api,env:prod})) * 100
+
+# Latência Mastercard
+avg(last_15m):p99:keo.external.mastercard.latency{*}
+```
+
+### Dashboards
+- Dashboard de Transações (`docs/dashboards/dashboards.md` §1) — Latência P99
+- Dashboard de Dependências Externas (`docs/dashboards/dashboards.md` §8) — Mastercard Latency
+- Dashboard de Infraestrutura (`docs/dashboards/dashboards.md` §2) — CPU/Memória
+
+### Traces e Logs
+- Datadog APM → `service:payment-api`, `env:prod` → traces por endpoint/recurso
+- Logs Explorer → `service:payment-api status:error` nas últimas 15 min
+- Profiler: verificar GC pauses e hot methods
+
+### Interpretação
+- Latência P99 alta + Redis hit ratio baixo → problema de cache
+- Latência P99 alta + MongoDB p99 alto → problema de banco (queries/índices)
+- Latência P99 alta + Mastercard p99 alto → dependência externa
+- Latência P99 alta + CPU alta → saturação de recurso (ver `analise-infraestrutura-saturacao.md`)
+
+### Correlação
+- Deploy recente? Verificar GitHub integration
+- Pico de volume? Verificar `analise-throughput-anomalia.md`
+
 ## Métricas a Monitorar Durante Incidente
 
 ```

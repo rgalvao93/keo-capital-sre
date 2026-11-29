@@ -51,7 +51,48 @@
 - **Slack**: #alerts-security
 - **Time de segurança**: Notificar imediatamente
 
-## Métricas a Monitorar Durante Incidente
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.fraud.suspicious_transaction_rate`
+- `keo.payments.authorization.success_rate`, `volume`
+
+### Queries
+```
+# Taxa de transações suspeitas
+avg(last_15m):avg:keo.fraud.suspicious_transaction_rate{*}
+
+# Volume de autorizações (para contexto)
+sum(last_15m):sum:keo.payments.authorization.volume{*}
+
+# Taxa de sucesso de autorização
+avg(last_15m):avg:keo.payments.authorization.success_rate{*}
+
+# Bloqueios de WAF (se aplicável)
+avg(last_15m):sum:keo.waf.blocked_requests{*}.as_rate()
+```
+
+### Dashboards
+- Dashboard de Transações (`docs/dashboards/dashboards.md` §1) — Volume, Success Rate
+- Dashboard de Dependências Externas (`docs/dashboards/dashboards.md` §8)
+
+### Traces e Logs
+- Datadog APM → `service:payment-api`, `env:prod` → traces de autorização por cliente
+- Logs Explorer → `service:payment-api status:error` nas últimas 15 min
+- Filtrar por `client_id` ou `customer_id` suspeito
+- Logs de segurança → `@eventType:PAN_ACCESS` ou tentativas de autenticação
+
+### Interpretação
+- Taxa de transações suspeitas > 5% + múltiplas tentativas do mesmo cliente → possível fraude
+- Pico de volume + taxa de sucesso baixa → retry storm ou ataque
+- Bloqueios de WAF altos + fraude alta → ataque coordenado
+
+### Correlação
+- Verificar padrões de geolocalização
+- Verificar múltiplos cartões do mesmo cliente
+- Verificar mudanças recentes na conta
+
+## Métricas a Monitorar Durante Incidente:
 
 ```
 keo.fraud.suspicious_transaction_rate

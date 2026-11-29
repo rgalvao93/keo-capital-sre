@@ -66,7 +66,50 @@
 - **Status page**: Atualizar se > 15 min
 - **Clientes**: Notificar se > 30 min
 
-## Métricas a Monitorar Durante Incidente
+## Análise no Datadog
+
+### Métricas-chave
+- `keo.external.mastercard.availability`, `latency_p99`, `timeout_rate`
+- `keo.payments.authorization.success_rate`, `volume`
+
+### Queries
+```
+# Disponibilidade do Mastercard
+avg(last_5m):avg:keo.external.mastercard.availability{*}
+
+# Latência P99 do Mastercard
+avg(last_5m):p99:keo.external.mastercard.latency{*}
+
+# Taxa de timeout do Mastercard
+avg(last_5m):avg:keo.external.mastercard.timeout_rate{*}
+
+# Taxa de sucesso de autorização
+avg(last_5m):avg:keo.payments.authorization.success_rate{*}
+
+# Volume de autorizações
+sum(last_5m):sum:keo.payments.authorization.volume{*}
+```
+
+### Dashboards
+- Dashboard de Dependências Externas (`docs/dashboards/dashboards.md` §8) — Mastercard Availability/Latency/Timeout
+- Dashboard de Transações (`docs/dashboards/dashboards.md` §1) — Success Rate, Volume
+
+### Traces e Logs
+- Datadog APM → `service:payment-api`, `env:prod` → traces de integração com Mastercard
+- Logs Explorer → `service:payment-api status:error` nas últimas 15 min
+- Filtrar por `dependency:mastercard` ou `resource_name:authorize`
+
+### Interpretação
+- Mastercard availability < 99.9% + timeout rate alto → problema no Mastercard
+- Mastercard ok + authorization failing → problema interno (connection pool/código)
+- Latência P99 Mastercard > 200ms → degradação da rede/dependência
+- Volume caindo a zero → indisponibilidade (ver `payment-service-unavailable.md`)
+
+### Correlação
+- Verificar status page do Mastercard
+- Verificar conectividade (DNS, firewall, TLS)
+
+## Métricas a Monitorar Durante Incidente:
 
 ```
 keo.external.mastercard.availability

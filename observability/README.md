@@ -18,10 +18,10 @@ observability/
 │   ├── security/                # 4 monitors (PAN, fraude, WAF, audit de limite)
 │   ├── external-dependencies/    # 9 monitors (Mastercard, bancos, KYC, FX)
 │   └── incident-management/     # 3 monitors (MTTR SEV-1, MTTD, alert fatigue)
-└── runbooks/                    # 13 runbooks (um por cenário de incidente)
+└── runbooks/                    # 19 runbooks (13 de resposta + 6 analíticos)
 ```
 
-Total: 44 monitors + 13 runbooks.
+Total: 44 monitors + 19 runbooks.
 
 ## Monitors por camada
 
@@ -55,18 +55,36 @@ Tags obrigatórias (ver `docs/arquitetura/tags.md`): `env`, `region`, `service`,
 
 ## Runbooks
 
-13 runbooks em `runbooks/`, um por cenário de incidente (ex.: `payment-service-unavailable.md`, `card-authorization-failure.md`, `working-capital-processing-delay.md`). Estrutura padrão:
+19 runbooks em `runbooks/`: 13 de resposta a incidentes (um por cenário) e 6 analíticos (análise de métricas/alertas no Datadog). Estrutura padrão:
 
 ```markdown
 # Runbook: <Nome>
 
-## Severidade        # SEV-1..SEV-4
+## Severidade        # SEV-1..SEV-4 (ou "N/A (analítico)")
 ## Sintomas
 ## Impacto
 ## Diagnóstico
 ## Mitigação / Resolução
 ## Pós-incidente
 ```
+
+### Runbooks de resposta a incidentes (13)
+`authorization-latency-degradation.md`, `bank-partner-unavailable.md`, `card-authorization-failure.md`, `credit-approval-degradation.md`, `cross-border-transaction-failure.md`, `fraud-detected.md`, `fx-rate-update.md`, `mastercard-network-unavailable.md`, `payment-service-unavailable.md`, `pci-dss-audit-incident.md`, `pci-dss-security-incident.md`, `travel-card-creation-failure.md`, `working-capital-processing-delay.md`.
+
+### Runbooks analíticos (6)
+Casos de uso de análise de métricas e alertas no Datadog, sem duplicar a resposta a incidentes:
+- `analise-triagem-alerta.md` — triagem de alerta disparado (real vs falso positivo)
+- `analise-slo-burn-rate.md` — leitura de SLO, error budget e burn rate
+- `analise-throughput-anomalia.md` — anomalia de volume/throughput
+- `analise-infraestrutura-saturacao.md` — saturação de CPU/memória/disco/rede
+- `analise-seguranca-compliance.md` — eventos de segurança e compliance
+- `analise-fadiga-alertas-metricas-incidentes.md` — fadiga de alertas, MTTR/MTTD
+
+### Convenção "Análise no Datadog"
+- Runbooks de **resposta a incidentes** incluem uma seção `## Análise no Datadog` com métricas-chave, queries Datadog, dashboards, traces/logs, interpretação e correlação.
+- Runbooks **analíticos** são eles próprios casos de uso de análise e contêm as mesmas subseções (Métricas-chave, Queries, Dashboards, Traces e Logs, Interpretação, Correlação) diretamente.
+
+Isso centraliza a análise no próprio runbook, evitando arquivos separados.
 
 Cada monitor referencia o runbook associado na seção `## Runbook`. Experimentos de chaos em `infra/chaos/` também referenciam runbooks.
 
