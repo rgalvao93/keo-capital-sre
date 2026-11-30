@@ -142,7 +142,8 @@ jobs:
           TF_VAR_datadog_app_key: ${{ secrets.DATADOG_APP_KEY }}
 
   notify-failure:
-    if: failure()
+    needs: [build-and-test, terraform-validate, docker-build, runtime-smoke, terraform]
+    if: always() && failure()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -152,5 +153,5 @@ jobs:
         run: |
           gh issue create \
             --title "CI failure: ${{ github.workflow }} on ${{ github.ref_name }}" \
-            --body "Workflow: ${{ github.workflow }}%0AJob: ${{ github.job }}%0ARun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}%0ACommit: ${{ github.sha }}" \
+            --body "Workflow: ${{ github.workflow }}%0ARun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}%0ACommit: ${{ github.sha }}" \
             --label "ci-failure"
