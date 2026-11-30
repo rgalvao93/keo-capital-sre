@@ -48,3 +48,17 @@ jobs:
               "tags": ["source:github-actions","service:keo-capital","env:prod"],
               "alert_type": "info"
             }'
+
+  notify-failure:
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create failure issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "Deploy failure: ${{ github.workflow }} on ${{ github.ref_name }}" \
+            --body "Workflow: ${{ github.workflow }}%0ARun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}%0ACommit: ${{ github.sha }}" \
+            --label "ci-failure"

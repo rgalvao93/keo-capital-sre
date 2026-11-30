@@ -140,3 +140,17 @@ jobs:
         env:
           TF_VAR_datadog_api_key: ${{ secrets.DATADOG_API_KEY }}
           TF_VAR_datadog_app_key: ${{ secrets.DATADOG_APP_KEY }}
+
+  notify-failure:
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create failure issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "CI failure: ${{ github.workflow }} on ${{ github.ref_name }}" \
+            --body "Workflow: ${{ github.workflow }}%0AJob: ${{ github.job }}%0ARun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}%0ACommit: ${{ github.sha }}" \
+            --label "ci-failure"

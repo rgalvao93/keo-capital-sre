@@ -1,0 +1,27 @@
+name: Auto-triage CI failures
+
+on:
+  issues:
+    types: [opened, labeled]
+
+jobs:
+  triage:
+    if: contains(github.event.issue.labels.*.name, 'ci-failure')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install OpenCode CLI
+        run: curl -fsSL https://opencode.ai/v2/install | bash
+
+      - name: Run OpenCode agent
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          opencode run --model opencode/beam-free \
+            "Analise a issue #${{ github.event.issue.number }}. \
+             Verifique o run falhado (gh run view --log-failed). \
+             Identifique a causa raiz. Se for correção segura (build/config), \
+             crie uma branch, corrija e abra PR. Caso contrário, comente a análise na issue. \
+             Não faça push direto em main."
