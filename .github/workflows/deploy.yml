@@ -53,6 +53,9 @@ jobs:
     needs: deploy
     if: always() && failure()
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
     steps:
       - uses: actions/checkout@v7
       - name: Create failure issue
