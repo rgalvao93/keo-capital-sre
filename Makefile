@@ -3,6 +3,16 @@
 JAVA_HOME ?= /usr/lib/jvm/java-21-openjdk-amd64
 MVN = JAVA_HOME=$(JAVA_HOME) mvn -B
 
+# Verifica se o JDK 21 está disponível antes de compilar
+check-java:
+	@if [ ! -d "$(JAVA_HOME)" ]; then \
+		echo "ERRO: JDK 21 nao encontrado em $(JAVA_HOME)."; \
+		echo "Instale o Temurin 21 ou ajuste JAVA_HOME (ex.: /usr/lib/jvm/temurin-21-jdk-amd64)."; \
+		exit 1; \
+	fi
+	@java_ver=$$($(JAVA_HOME)/bin/java -version 2>&1 | head -1); \
+	echo "Usando: $$java_ver"
+
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
 
@@ -15,7 +25,7 @@ down: ## Stop local stack
 logs: ## Follow docker-compose logs
 	docker compose logs -f
 
-build: ## Compile all modules
+build: check-java ## Compile all modules
 	$(MVN) clean compile
 
 test: ## Run unit tests

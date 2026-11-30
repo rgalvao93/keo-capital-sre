@@ -200,7 +200,8 @@ product:workeo|keo-travel|cross-border|supplier-payments
 ## 🚀 Como Rodar (Build, Testes e CI/CD)
 
 ### Pré-requisitos
-- JDK 21
+- JDK 21 (Temurin). Use `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64` (ou equivalente).
+  O Makefile valida a presença do JDK 21 (`make check-java`).
 - Maven 3.9+
 - Docker (para docker-compose e Testcontainers)
 
