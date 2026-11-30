@@ -32,7 +32,8 @@ jobs:
           TF_VAR_datadog_app_key: ${{ secrets.DATADOG_APP_KEY }}
 
   notify-failure:
-    if: failure()
+    needs: terraform
+    if: always() && failure()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
