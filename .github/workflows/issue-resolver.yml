@@ -1,0 +1,47 @@
+name: Issue resolver
+
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  resolve:
+    if: github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sign in to OpenCode (OIDC)
+        env:
+          AUDIENCE: https://opencode.ai/console
+        run: |
+          oidc=$(curl -sSf --oauth2-bearer "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
+          token=$(curl -sSf https://opencode.ai/console/auth/oauth/token \
+            -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
+            -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
+            -d client_id=sk_84ebabe5-42cf-4fb1-ba4d-6240e1e70b4b \
+            -d subject_token="$oidc" | jq -r .access_token)
+          echo "::add-mask::$token"
+          echo "OPENCODE_API_KEY=$token" >> "$GITHUB_ENV"
+
+      - name: Install OpenCode CLI
+        run: curl -fsSL https://opencode.ai/v2/install | bash
+
+      - name: Run OpenCode agent
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          timeout 280 opencode run --model opencode/beam-free \
+            "Analise a issue #${{ github.event.issue.number }} (titulo: ${{ github.event.issue.title }}). \
+             Leia o corpo e comentarios. \
+             Se for uma correcao segura (bug, typo, config, dependencia), crie uma branch, corrija e abra PR referenciando a issue. \
+             Se a correcao for trivial e validada, feche a issue com comentario. \
+             Se exigir decisao humana (feature, arquitetura, documentacao extensa), apenas comente na issue com analise e sugestao. \
+             Nao faca push direto em main. Limite logs a 80 linhas."
