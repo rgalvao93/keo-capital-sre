@@ -34,6 +34,7 @@ jobs:
       - name: Run OpenCode agent
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           opencode run --model opencode/beam-free \
             "Analise a issue #${{ github.event.issue.number }}. \
