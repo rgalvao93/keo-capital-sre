@@ -222,11 +222,18 @@ Ou diretamente com Maven:
 mvn -B clean verify
 ```
 
-### Docker Compose
+### Docker Compose (build local)
 ```bash
 make up    # docker compose up -d
 make down  # docker compose down
 ```
+
+### Rodar com imagens pré-buildadas (GHCR)
+As imagens são publicadas automaticamente no GitHub Container Registry a cada push em `main`.
+```bash
+docker compose -f docker-compose.prod.yml up -d
+```
+Não requer JDK/Maven — apenas Docker. As imagens já incluem o Datadog Java Agent.
 
 ### Terraform
 ```bash
