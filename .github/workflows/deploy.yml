@@ -8,30 +8,37 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Log in to registry
+      - name: Log in to GHCR
         uses: docker/login-action@v4
         with:
-          registry: ${{ secrets.REGISTRY_URL }}
-          username: ${{ secrets.REGISTRY_USERNAME }}
-          password: ${{ secrets.REGISTRY_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push images
         run: |
           for dir in apps/*/; do
             if [ -f "$dir/Dockerfile" ]; then
               name=$(basename "$dir")
-              docker build -t "${{ secrets.REGISTRY_URL }}/keo-capital/$name:latest" "$dir"
-              docker push "${{ secrets.REGISTRY_URL }}/keo-capital/$name:latest"
+              image="ghcr.io/${{ github.repository_owner }}/keo-capital/$name"
+              docker build -t "$image:${{ github.sha }}" -t "$image:latest" -f "$dir/Dockerfile" .
+              docker push "$image:${{ github.sha }}"
+              docker push "$image:latest"
             fi
           done
 
       - name: Deploy with docker-compose
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
         run: docker compose up -d --wait --wait-timeout 300
 
       - name: Notify Datadog of deployment
