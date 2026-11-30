@@ -145,6 +145,9 @@ jobs:
     needs: [build-and-test, terraform-validate, docker-build, runtime-smoke, terraform]
     if: always() && failure()
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
     steps:
       - uses: actions/checkout@v7
       - name: Create failure issue
