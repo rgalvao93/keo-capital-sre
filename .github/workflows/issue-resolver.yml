@@ -2,11 +2,20 @@ name: Issue resolver
 
 on:
   issues:
-    types: [opened]
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Numero da issue a processar"
+        required: true
+        type: number
 
 jobs:
   resolve:
-    if: github.event.issue.user.type != 'Bot'
+    if: >
+      (github.event_name == 'issues' && github.event.issue.user.type != 'Bot' &&
+       (github.event.action == 'opened' || contains(github.event.label.name, 'auto-fix'))) ||
+      (github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -30,6 +39,15 @@ jobs:
           echo "::add-mask::$token"
           echo "OPENCODE_API_KEY=$token" >> "$GITHUB_ENV"
 
+      - name: Determine issue number
+        id: issue
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "number=${{ github.event.inputs.issue_number }}" >> $GITHUB_OUTPUT
+          else
+            echo "number=${{ github.event.issue.number }}" >> $GITHUB_OUTPUT
+          fi
+
       - name: Install OpenCode CLI
         run: curl -fsSL https://opencode.ai/v2/install | bash
 
@@ -37,10 +55,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
         run: |
           timeout 280 opencode run --model opencode/beam-free \
-            "Analise a issue #${{ github.event.issue.number }} (titulo: ${{ github.event.issue.title }}). \
-             Leia o corpo e comentarios. \
+            "Analise a issue #${ISSUE_NUMBER}. \
+             Leia o corpo e comentarios (gh issue view ${ISSUE_NUMBER}). \
              Se for uma correcao segura (bug, typo, config, dependencia), crie uma branch, corrija e abra PR referenciando a issue. \
              Se a correcao for trivial e validada, feche a issue com comentario. \
              Se exigir decisao humana (feature, arquitetura, documentacao extensa), apenas comente na issue com analise e sugestao. \
