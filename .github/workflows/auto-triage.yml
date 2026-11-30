@@ -1,18 +1,23 @@
 name: Auto-triage CI failures
 
 on:
-  issues:
-    types: [opened, labeled]
+  workflow_run:
+    workflows: ["CI - Build and Test", "Deploy", "Terraform Datadog"]
+    types: [completed]
 
 jobs:
   triage:
-    if: contains(github.event.issue.labels.*.name, 'ci-failure')
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
-    runs-on: ubuntu-latest
+      issues: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
 
       - name: Sign in to OpenCode (OIDC)
         env:
@@ -37,8 +42,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           opencode run --model opencode/beam-free \
-            "Analise a issue #${{ github.event.issue.number }}. \
-             Verifique o run falhado (gh run view --log-failed). \
+            "O workflow ${{ github.event.workflow_run.name }} falhou (run ${{ github.event.workflow_run.id }}, commit ${{ github.event.workflow_run.head_sha }}). \
+             Analise os logs (gh run view ${{ github.event.workflow_run.id }} --log-failed). \
              Identifique a causa raiz. Se for correção segura (build/config), \
-             crie uma branch, corrija e abra PR. Caso contrário, comente a análise na issue. \
+             crie uma branch, corrija e abra PR. Caso contrário, crie uma issue com label ci-failure e comente a análise. \
              Não faça push direto em main."
