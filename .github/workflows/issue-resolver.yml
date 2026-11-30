@@ -67,7 +67,8 @@ jobs:
           timeout 280 opencode run --model opencode/beam-free \
             "Analise a issue #${ISSUE_NUMBER}. \
              Leia o corpo e comentarios (gh issue view ${ISSUE_NUMBER}). \
+             NAO execute builds (mvn/docker). Apenas analise o codigo e arquivos. \
              Se for uma correcao segura (bug, typo, config, dependencia), crie uma branch, corrija e abra PR referenciando a issue. \
-             Se a correcao for trivial e validada, feche a issue com comentario. \
+             Se a correcao for trivial e validada por inspecao, feche a issue com comentario. \
              Se exigir decisao humana (feature, arquitetura, documentacao extensa), apenas comente na issue com analise e sugestao. \
-             Nao faca push direto em main. Limite logs a 80 linhas."
+             Nao faca push direto em main."
