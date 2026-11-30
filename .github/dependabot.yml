@@ -36,11 +36,12 @@ updates:
       - "docker"
     ignore:
       # O projeto exige JDK 21 (ver matriz de compatibilidade em AGENTS.md).
-      # Bumps major das imagens base quebram o build (Lombok/Spring Boot 3.5).
+      # Bumps das imagens base quebram o build (Lombok/Spring Boot 3.5).
+      # Atualizações de maven/eclipse-temurin devem ser feitas manualmente.
       - dependency-name: "maven"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "eclipse-temurin"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
     groups:
       base-images:
         patterns: ["*"]
