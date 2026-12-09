@@ -1,3 +1,13 @@
+# =============================================================================
+# CodeQL Security Analysis
+# =============================================================================
+# Análise estática de segurança (SAST) do código Java com CodeQL.
+#
+# Roda em push/PR na main e também semanalmente (segunda-feira 00:00), o que
+# pega vulnerabilidades introduzidas por dependências/atualizações mesmo sem
+# mudança de código. Os resultados aparecem na aba Security > Code scanning.
+# =============================================================================
+
 name: CodeQL Security Analysis
 
 on:
@@ -5,6 +15,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Varredura periódica independente de mudanças de código.
   schedule:
     - cron: '0 0 * * 1'
 
@@ -12,14 +23,18 @@ jobs:
   analyze:
     name: Analyze (java)
     runs-on: ubuntu-latest
+    # `security-events: write` é obrigatório para publicar os alertas SARIF.
     permissions:
       actions: read
       contents: read
       security-events: write
     steps:
       - uses: actions/checkout@v7
+      # Fase 1: prepara o banco CodeQL para a linguagem Java.
       - uses: github/codeql-action/init@v4
         with:
           languages: java
+      # Fase 2: compila o projeto para o CodeQL extrair o grafo de chamadas.
       - uses: github/codeql-action/autobuild@v4
+      # Fase 3: executa as queries e envia os resultados ao GitHub.
       - uses: github/codeql-action/analyze@v4

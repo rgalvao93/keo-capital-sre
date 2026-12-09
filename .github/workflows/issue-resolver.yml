@@ -1,8 +1,25 @@
+# =============================================================================
+# Issue resolver
+# =============================================================================
+# Agente que atua sobre issues do repositório: ao abrir uma issue ou aplicar a
+# label `auto-fix`, (ou via execução manual com número da issue) ele analisa o
+# problema e decide a ação:
+#   - correção segura (bug, typo, config, dependência) -> cria branch, corrige
+#     e abre PR referenciando a issue;
+#   - correção trivial validada por inspeção -> fecha a issue com comentário;
+#   - decisão humana (feature, arquitetura, doc extensa) -> apenas comenta com
+#     análise e sugestão.
+#
+# Segurança: ignora issues abertas por bots, usa OIDC (sem secret estático) e
+# proíbe push direto na main.
+# =============================================================================
+
 name: Issue resolver
 
 on:
   issues:
     types: [opened, labeled]
+  # Permite reprocessar uma issue manualmente informando o número.
   workflow_dispatch:
     inputs:
       issue_number:
@@ -12,19 +29,24 @@ on:
 
 jobs:
   resolve:
+    # Só roda para issues abertas por humanos no evento `opened`, quando a label
+    # aplicada contém `auto-fix`, ou em execução manual. Evita loops com bots.
     if: >
       (github.event_name == 'issues' && github.event.issue.user.type != 'Bot' &&
        (github.event.action == 'opened' || contains(github.event.label.name, 'auto-fix'))) ||
       (github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
+      # id-token: write -> token OIDC para autenticar no OpenCode.
       id-token: write
+      # contents: write / pull-requests: write -> criar branch e abrir PR.
       contents: write
       issues: write
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
 
+      # JDK disponível para o agente inspecionar e, se preciso, validar o código.
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -32,6 +54,7 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      # Token efêmero via OIDC + token exchange, sem API key persistida.
       - name: Sign in to OpenCode (OIDC)
         env:
           AUDIENCE: https://opencode.ai/console
@@ -43,9 +66,11 @@ jobs:
             -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
             -d client_id=sk_84ebabe5-42cf-4fb1-ba4d-6240e1e70b4b \
             -d subject_token="$oidc" | jq -r .access_token)
+          # Evita que o token vaze nos logs do job.
           echo "::add-mask::$token"
           echo "OPENCODE_API_KEY=$token" >> "$GITHUB_ENV"
 
+      # Normaliza a origem do número da issue: input manual ou evento de issue.
       - name: Determine issue number
         id: issue
         run: |
@@ -58,6 +83,8 @@ jobs:
       - name: Install OpenCode CLI
         run: curl -fsSL https://opencode.ai/v2/install | bash
 
+      # Mesmos guardrails do auto-triage: sem builds, sem push na main e uma
+      # política clara de quando abrir PR, fechar ou apenas comentar.
       - name: Run OpenCode agent
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

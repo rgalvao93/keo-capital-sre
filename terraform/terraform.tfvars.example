@@ -1,2 +1,10 @@
+# =============================================================================
+# Exemplo de credenciais — NÃO usar valores reais
+# =============================================================================
+# Copie para terraform.tfvars (ignorado pelo .gitignore) e substitua os
+# placeholders. No CI, as chaves chegam por TF_VAR_datadog_api_key e
+# TF_VAR_datadog_app_key, lidas dos secrets do GitHub (ver
+# .github/workflows/terraform.yml).
+# =============================================================================
 datadog_api_key = "replace-with-your-datadog-api-key"
 datadog_app_key = "replace-with-your-datadog-application-key"

@@ -1,3 +1,25 @@
+# =============================================================================
+# CI - Build and Test
+# =============================================================================
+# Pipeline de integração contínua do Keo Capital SRE.
+#
+# Cobre, em camadas, tudo o que precisa passar antes de um merge na main:
+#   1. build-and-test  -> compila os microserviços Spring Boot, roda os testes
+#                         (incluindo os *ApplicationTests de contexto) e valida
+#                         formatação com Spotless; publica os relatórios e
+#                         registra o resultado como evento no Datadog.
+#   2. terraform-validate -> valida a IaC do Datadog sem precisar de credenciais.
+#   3. docker-build    -> garante que as imagens Docker de todos os serviços buildam.
+#   4. runtime-smoke   -> sobe o stack completo com docker compose (com o agente
+#                         Java do Datadog) e checa /actuator/health de cada serviço.
+#   5. terraform       -> plan da IaC do Datadog (somente push na main).
+#   6. notify-failure  -> abre automaticamente uma issue quando algo quebra.
+#
+# Decisões de engenharia demonstradas aqui: cache de dependências, gates
+# baratos primeiro (fail fast), smoke test de verdade em vez de "build verde",
+# observabilidade do próprio pipeline e abertura automática de incidente.
+# =============================================================================
+
 name: CI - Build and Test
 
 on:
@@ -7,11 +29,13 @@ on:
     branches: [main]
 
 jobs:
+  # Compilação + testes + lint de formatação. É o gate principal do repositório.
   build-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
+      # JDK 21 alinhado ao pom.xml. O cache do Maven evita baixar o mundo a cada run.
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
@@ -19,12 +43,16 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      # `verify` compila e roda os testes; os *ApplicationTests validam que o
+      # contexto Spring de cada serviço sobe (pega erro de bean/config cedo).
       - name: Build and run tests
         run: mvn -B clean verify
 
+      # Gate de estilo: falha o PR se o código não estiver formatado.
       - name: Spotless format check
         run: mvn -B spotless:check
 
+      # Sobe os relatórios mesmo quando os testes falham, para facilitar o debug.
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -32,6 +60,9 @@ jobs:
           name: test-reports
           path: '**/target/surefire-reports/*.txt'
 
+      # Fecha o loop de observabilidade: o resultado do CI também vira evento
+      # no Datadog. Sem DD_API_KEY o passo é pulado de forma graciosa (exit 0),
+      # para forks e PRs de fora não quebrarem o pipeline.
       - name: Notify Datadog of CI result
         if: always()
         env:
@@ -52,6 +83,8 @@ jobs:
               \"alert_type\": \"${{ job.status == 'success' && 'info' || 'error' }}\"
             }"
 
+  # Validação da IaC do Datadog sem secrets: roda em paralelo e falha rápido se
+  # o Terraform estiver mal formatado ou sintaticamente inválido.
   terraform-validate:
     runs-on: ubuntu-latest
     steps:
@@ -60,6 +93,7 @@ jobs:
       - name: Terraform Format Check
         run: terraform fmt -check -recursive
         working-directory: terraform
+      # `-backend=false` evita depender de state/credenciais neste gate.
       - name: Terraform Init
         run: terraform init -backend=false -input=false
         working-directory: terraform
@@ -67,6 +101,8 @@ jobs:
         run: terraform validate
         working-directory: terraform
 
+  # Constrói a imagem Docker de cada serviço (somente diretórios com Dockerfile).
+  # Depende do build-and-test: não adianta empacotar código que não compila.
   docker-build:
     runs-on: ubuntu-latest
     needs: build-and-test
@@ -83,12 +119,16 @@ jobs:
             fi
           done
 
+  # Smoke test de verdade: sobe o stack completo e valida a saúde de cada serviço.
+  # É o que diferencia "compilou" de "funciona junto".
   runtime-smoke:
     runs-on: ubuntu-latest
     needs: docker-build
     steps:
       - uses: actions/checkout@v7
 
+      # Baixa o agente Java do Datadog na MESMA versão declarada no pom.xml,
+      # garantindo paridade entre o que roda no CI e o que roda no deploy.
       - name: Download Datadog Java agent
         run: |
           VERSION=$(grep -oP '(?<=<dd-trace.version>)[^<]+' pom.xml)
@@ -96,6 +136,7 @@ jobs:
             "https://github.com/DataDog/dd-trace-java/releases/download/v${VERSION}/dd-java-agent-${VERSION}.jar"
           ls -lh dd-java-agent.jar
 
+      # `--wait` respeita os healthchecks do compose; `--wait-timeout` limita o tempo.
       - name: Start full stack and wait for healthchecks
         env:
           # Usa o secret se existir; senão um dummy para o agente subir no smoke test
@@ -103,6 +144,8 @@ jobs:
           DD_API_KEY: ${{ secrets.DD_API_KEY || '00000000000000000000000000000000' }}
         run: docker compose up -d --build --wait --wait-timeout 300
 
+      # Valida explicitamente o /actuator/health de cada porta, além do healthcheck
+      # do compose — pega serviço que sobe mas não responde HTTP.
       - name: Verify service health endpoints
         run: |
           set -euo pipefail
@@ -112,6 +155,7 @@ jobs:
               "http://localhost:${port}/actuator/health" | grep -q '"status":"UP"'
           done
 
+      # Em falha, despeja estado dos containers e logs para o diagnóstico.
       - name: Dump container logs on failure
         if: failure()
         run: |
@@ -120,10 +164,12 @@ jobs:
           echo "=== logs ==="
           docker compose logs --no-color
 
+      # Sempre limpa o stack e os volumes para não vazar recursos do runner.
       - name: Tear down stack
         if: always()
         run: docker compose down -v
 
+  # Plan da IaC do Datadog, apenas em push na main (não em PRs).
   terraform:
     runs-on: ubuntu-latest
     needs: build-and-test
@@ -141,6 +187,8 @@ jobs:
           TF_VAR_datadog_api_key: ${{ secrets.DATADOG_API_KEY }}
           TF_VAR_datadog_app_key: ${{ secrets.DATADOG_APP_KEY }}
 
+  # Abre uma issue automaticamente quando qualquer job falha. `if: always()`
+  # garante que roda mesmo com jobs pulados; `failure()` restringe às falhas reais.
   notify-failure:
     needs: [build-and-test, terraform-validate, docker-build, runtime-smoke, terraform]
     if: always() && failure()

@@ -1,8 +1,19 @@
+# =============================================================================
+# Terraform Datadog
+# =============================================================================
+# Pipeline dedicado à infraestrutura como código do Datadog (monitors, dashboards,
+# SLOs, etc.). Só dispara quando algo muda em terraform/**, evitando rodar à toa.
+#
+# Fluxo: init -> plan (sempre) -> apply (somente push na main). As credenciais
+# vêm de secrets e são injetadas como variáveis TF_VAR_*, nunca hardcoded.
+# =============================================================================
+
 name: Terraform Datadog
 
 on:
   push:
     branches: [main]
+    # Filtro de path: mudanças fora de terraform/ não acionam este workflow.
     paths: ['terraform/**']
   pull_request:
     branches: [main]
@@ -17,12 +28,14 @@ jobs:
       - name: Terraform Init
         run: terraform init
         working-directory: terraform
+      # O plan roda também em PRs: revisão do diff de infraestrutura antes do merge.
       - name: Terraform Plan
         run: terraform plan
         working-directory: terraform
         env:
           TF_VAR_datadog_api_key: ${{ secrets.DATADOG_API_KEY }}
           TF_VAR_datadog_app_key: ${{ secrets.DATADOG_APP_KEY }}
+      # Apply automático apenas no push da main (nunca em PR de fork).
       - name: Terraform Apply
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: terraform apply -auto-approve
@@ -31,6 +44,7 @@ jobs:
           TF_VAR_datadog_api_key: ${{ secrets.DATADOG_API_KEY }}
           TF_VAR_datadog_app_key: ${{ secrets.DATADOG_APP_KEY }}
 
+  # Falha de IaC vira issue rastreável, igual aos demais pipelines.
   notify-failure:
     needs: terraform
     if: always() && failure()

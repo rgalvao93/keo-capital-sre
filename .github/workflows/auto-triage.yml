@@ -1,24 +1,45 @@
+# =============================================================================
+# Auto-triage CI failures
+# =============================================================================
+# Triagem automática de falhas: quando CI, Deploy ou Terraform terminam com
+# falha, um agente OpenCode é acionado para analisar os logs, apontar a causa
+# raiz e — se a correção for segura — abrir um PR. Caso contrário, registra a
+# análise em uma issue com label ci-failure.
+#
+# Destaques de engenharia:
+#   - Disparo via `workflow_run` (reage ao resultado de outros workflows).
+#   - Autenticação sem secret estático: OIDC + token exchange (credencial
+#     efêmera, mascarada nos logs com ::add-mask).
+#   - Guardrails no prompt do agente: timeout curto, proibição de builds e de
+#     push direto na main.
+# =============================================================================
+
 name: Auto-triage CI failures
 
 on:
   workflow_run:
+    # Escuta a conclusão dos três pipelines principais do repositório.
     workflows: ["CI - Build and Test", "Deploy", "Terraform Datadog"]
     types: [completed]
 
 jobs:
   triage:
+    # Só age quando o workflow observado realmente falhou.
     if: ${{ github.event.workflow_run.conclusion == 'failure' }}
     runs-on: ubuntu-latest
     permissions:
+      # id-token: write habilita a emissão do token OIDC do GitHub Actions.
       id-token: write
       contents: read
       issues: write
       pull-requests: write
     steps:
+      # Checkout do branch onde a falha ocorreu (não do default branch).
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_branch }}
 
+      # JDK disponível para o agente inspecionar/validar o projeto Java.
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -26,6 +47,8 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      # Troca o token OIDC do GitHub por um token de acesso do OpenCode.
+      # Nenhuma API key de longa duração fica armazenada como secret.
       - name: Sign in to OpenCode (OIDC)
         env:
           AUDIENCE: https://opencode.ai/console
@@ -37,12 +60,16 @@ jobs:
             -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
             -d client_id=sk_84ebabe5-42cf-4fb1-ba4d-6240e1e70b4b \
             -d subject_token="$oidc" | jq -r .access_token)
+          # Evita que o token vaze nos logs do job.
           echo "::add-mask::$token"
           echo "OPENCODE_API_KEY=$token" >> "$GITHUB_ENV"
 
       - name: Install OpenCode CLI
         run: curl -fsSL https://opencode.ai/v2/install | bash
 
+      # O agente recebe instruções explícitas de escopo e limites: analisar sem
+      # rodar builds (evita rate limit/JDK), abrir PR para correções seguras e
+      # nunca fazer push direto na main. `timeout` limita o custo da execução.
       - name: Run OpenCode agent
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

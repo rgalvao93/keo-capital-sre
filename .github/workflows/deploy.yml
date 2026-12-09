@@ -1,22 +1,40 @@
+# =============================================================================
+# Deploy
+# =============================================================================
+# Pipeline de entrega contínua.
+#
+# Estratégia: a imagem de cada microserviço é publicada no GitHub Container
+# Registry (GHCR) com duas tags — o SHA do commit (imutável, rastreável) e
+# `latest` (conveniência). Em seguida o stack é aplicado com docker compose e o
+# deploy é registrado como evento no Datadog, fechando o loop de observabilidade.
+#
+# Não exige secrets extras: o login no GHCR usa o GITHUB_TOKEN nativo. O único
+# secret opcional é DD_API_KEY (notificação de deploy).
+# =============================================================================
+
 name: Deploy
 
 on:
   push:
     branches: [main]
+  # Permite disparar um deploy manual pela aba Actions.
   workflow_dispatch:
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # Menor privilégio possível: lê o código e publica pacotes no GHCR.
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v7
 
+      # Buildx habilita build com cache e recursos avançados do BuildKit.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
+      # Autentica no GHCR com o token do próprio workflow (sem secret dedicado).
       - name: Log in to GHCR
         uses: docker/login-action@v4
         with:
@@ -24,6 +42,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Publica cada serviço. A tag por SHA permite rollback determinístico e
+      # auditoria ("qual commit está em produção?"), enquanto `latest` facilita
+      # o consumo padrão do compose.
       - name: Build and push images
         run: |
           for dir in apps/*/; do
@@ -36,11 +57,15 @@ jobs:
             fi
           done
 
+      # `--wait` só retorna quando todos os healthchecks do compose passam,
+      # ou seja, o deploy é considerado sucesso apenas se o stack estiver saudável.
       - name: Deploy with docker-compose
         env:
           DD_API_KEY: ${{ secrets.DD_API_KEY }}
         run: docker compose up -d --wait --wait-timeout 300
 
+      # Registra o deploy no Datadog com tags de serviço/ambiente, permitindo
+      # correlacionar mudanças de código com incidentes e métricas.
       - name: Notify Datadog of deployment
         if: success()
         env:
@@ -56,6 +81,7 @@ jobs:
               "alert_type": "info"
             }'
 
+  # Mesma política do CI: falha de deploy vira issue com label ci-failure.
   notify-failure:
     needs: deploy
     if: always() && failure()
