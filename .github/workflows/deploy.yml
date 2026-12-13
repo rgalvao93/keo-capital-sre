@@ -8,8 +8,9 @@
 # `latest` (conveniência). Em seguida o stack é aplicado com docker compose e o
 # deploy é registrado como evento no Datadog, fechando o loop de observabilidade.
 #
-# Não exige secrets extras: o login no GHCR usa o GITHUB_TOKEN nativo. O único
-# secret opcional é DD_API_KEY (notificação de deploy).
+# Não exige secrets extras: o login no GHCR usa o GITHUB_TOKEN nativo. A chave
+# do Datadog vem de DD_API_KEY ou, na falta dela, de DATADOG_API_KEY (usada pelo
+# Terraform). Sem chave real o agent sobe com uma chave dummy para o smoke test.
 # =============================================================================
 
 name: Deploy
@@ -61,7 +62,10 @@ jobs:
       # ou seja, o deploy é considerado sucesso apenas se o stack estiver saudável.
       - name: Deploy with docker-compose
         env:
-          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          # O container datadog-agent exige uma chave sintaticamente válida para
+          # iniciar; sem secret real usamos uma dummy (o healthcheck não valida
+          # a chave contra a API do Datadog). Espelha o comportamento do ci.yml.
+          DD_API_KEY: ${{ secrets.DD_API_KEY || secrets.DATADOG_API_KEY || '00000000000000000000000000000000' }}
         run: docker compose up -d --wait --wait-timeout 300
 
       # Registra o deploy no Datadog com tags de serviço/ambiente, permitindo
@@ -69,8 +73,12 @@ jobs:
       - name: Notify Datadog of deployment
         if: success()
         env:
-          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_API_KEY: ${{ secrets.DD_API_KEY || secrets.DATADOG_API_KEY }}
         run: |
+          if [ -z "${DD_API_KEY}" ]; then
+            echo "Nenhuma chave do Datadog configurada; pulando notificação de deploy."
+            exit 0
+          fi
           curl -s -X POST "https://api.datadoghq.com/api/v1/events" \
             -H "Content-Type: application/json" \
             -H "DD-API-KEY: ${DD_API_KEY}" \
